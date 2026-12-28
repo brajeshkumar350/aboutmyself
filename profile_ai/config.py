@@ -9,6 +9,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def secret_value(name: str, default: str = "") -> str:
+    value = os.getenv(name, "").strip()
+    if value:
+        return value
+    try:
+        import streamlit as st
+
+        if name in st.secrets:
+            return str(st.secrets[name]).strip()
+    except Exception:
+        pass
+    return default
+
+
 @dataclass(frozen=True)
 class Settings:
     groq_api_key: str
@@ -28,31 +42,31 @@ class Settings:
 
 
 def required(name: str) -> str:
-    value = os.getenv(name, "").strip()
+    value = secret_value(name)
     if not value:
         raise RuntimeError(f"{name} is required.")
     return value
 
 
 def optional(name: str) -> str | None:
-    value = os.getenv(name, "").strip()
+    value = secret_value(name)
     return value or None
 
 
 def get_settings() -> Settings:
     return Settings(
-        groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
-        groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip(),
+        groq_api_key=secret_value("GROQ_API_KEY"),
+        groq_model=secret_value("GROQ_MODEL", "llama-3.3-70b-versatile"),
         qdrant_url=required("QDRANT_URL"),
         qdrant_api_key=optional("QDRANT_API_KEY"),
-        qdrant_collection=os.getenv("QDRANT_COLLECTION", "profile_documents").strip(),
-        embed_model=os.getenv("EMBED_MODEL", "BAAI/bge-small-en-v1.5").strip(),
-        app_url=os.getenv("APP_URL", "").strip(),
+        qdrant_collection=secret_value("QDRANT_COLLECTION", "profile_documents"),
+        embed_model=secret_value("EMBED_MODEL", "BAAI/bge-small-en-v1.5"),
+        app_url=secret_value("APP_URL"),
         smtp_host=optional("SMTP_HOST"),
-        smtp_port=int(os.getenv("SMTP_PORT", "587")),
+        smtp_port=int(secret_value("SMTP_PORT", "587")),
         smtp_username=optional("SMTP_USERNAME"),
         smtp_password=optional("SMTP_PASSWORD"),
         smtp_from=optional("SMTP_FROM"),
-        smtp_use_tls=os.getenv("SMTP_USE_TLS", "true").lower() in {"1", "true", "yes"},
-        profile_link_secret=os.getenv("PROFILE_LINK_SECRET", "").strip(),
+        smtp_use_tls=secret_value("SMTP_USE_TLS", "true").lower() in {"1", "true", "yes"},
+        profile_link_secret=secret_value("PROFILE_LINK_SECRET"),
     )
