@@ -109,8 +109,6 @@ def candidate_login():
             st.sidebar.error("Invalid email or password.")
 
 
-candidate_login()
-
 shared_profile = st.query_params.get("profile")
 shared_token = st.query_params.get("token")
 shared_profile_valid = False
@@ -125,18 +123,26 @@ if shared_profile:
             st.session_state.profile_id = pid
             st.session_state.profile_name = metadata.get("name", "")
             st.session_state.profile_email = metadata.get("email", "")
+            st.session_state.resume_text = metadata.get("resume_text", "")
         else:
             shared_profile_valid = False
-
-st.title("Profile AI Agent")
 
 if shared_profile:
     if not shared_profile_valid:
         st.error("This profile link is invalid or incomplete.")
         st.stop()
 
+    st.title("Ask about profile")
     st.subheader(st.session_state.profile_name or "Candidate profile")
     st.caption("Profile shared with HR")
+
+    with st.container(border=True):
+        st.markdown(f"**Name:** {st.session_state.profile_name or 'Not provided'}")
+        st.markdown(f"**Email:** {st.session_state.profile_email or 'Not provided'}")
+        if st.session_state.resume_text:
+            with st.expander("Profile resume details", expanded=True):
+                st.text(st.session_state.resume_text)
+
     question = st.text_input(
         "Ask a question about this profile",
         placeholder="What roles has this candidate worked in?",
@@ -151,6 +157,8 @@ if shared_profile:
                 answer = agent.ask(st.session_state.profile_id, question)
             st.markdown(answer)
     st.stop()
+
+candidate_login()
 
 candidate = st.session_state.candidate
 if not candidate:

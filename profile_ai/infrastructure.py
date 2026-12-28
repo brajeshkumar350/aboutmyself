@@ -125,10 +125,20 @@ class VectorStore:
                     )
                 ]
             ),
-            limit=1,
+            limit=100,
             with_payload=True,
         )
         if not records:
             return {}
-        payload = records[0].payload or {}
-        return {"name": payload.get("name", ""), "email": payload.get("email", "")}
+        payloads = [record.payload or {} for record in records]
+        payload = payloads[0]
+        chunks = [
+            str(item.get("text", ""))
+            for item in payloads
+            if item.get("text")
+        ]
+        return {
+            "name": payload.get("name", ""),
+            "email": payload.get("email", ""),
+            "resume_text": "\n\n".join(chunks),
+        }
