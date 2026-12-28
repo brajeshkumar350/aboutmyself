@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import urllib.parse
+import re
 
 import streamlit as st
 
@@ -9,6 +10,7 @@ from profile_ai.chunking import split_text
 from profile_ai.config import get_settings
 from profile_ai.email_service import send_email
 from profile_ai.infrastructure import VectorStore
+from profile_ai.profile_display import extract_profile_sections, skill_groups, summarize_text
 from profile_ai.resume_parser import parse_resume
 
 
@@ -56,20 +58,16 @@ if shared_profile:
         st.error("Profile not found.")
         st.stop()
 
-    st.title("Ask about profile")
-    st.subheader(metadata.get("name") or "Candidate profile")
+    st.title(metadata.get("name") or "Candidate profile")
     st.caption("Profile shared with HR")
-    with st.container(border=True):
-        st.markdown(f"**Name:** {metadata.get('name') or 'Not provided'}")
-        st.markdown(f"**Email:** {metadata.get('email') or 'Not provided'}")
-        resume_text = metadata.get("resume_text", "")
-        if resume_text:
-            with st.expander("Profile resume details", expanded=True):
-                st.text(resume_text)
+    resume_text = metadata.get("resume_text", "")
+    sections = extract_profile_sections(resume_text)
 
+    st.subheader("Ask about this profile")
     question = st.text_input(
-        "Ask a question about this profile",
+        "Question",
         placeholder="What roles has this candidate worked in?",
+        label_visibility="collapsed",
     )
     if st.button("Ask", type="primary", icon=":material/send:", width="stretch"):
         if not question.strip():
@@ -79,7 +77,37 @@ if shared_profile:
         else:
             with st.spinner("Searching the resume and generating an answer..."):
                 answer = agent.ask(pid, question)
-            st.markdown(answer)
+            st.success(answer)
+
+    with st.container(border=True):
+        st.markdown("### Candidate")
+        st.markdown(f"**Email:** {metadata.get('email') or 'Not provided'}")
+
+    if sections["summary"]:
+        st.subheader("Professional summary")
+        st.write(summarize_text(sections["summary"], 900))
+    elif resume_text:
+        st.subheader("Professional summary")
+        st.write(summarize_text(resume_text, 900))
+
+    if sections["skills"]:
+        st.subheader("Skills")
+        groups = skill_groups(sections["skills"])
+        for group_name, skills in groups.items():
+            if skills:
+                st.markdown(f"**{group_name}:** " + ", ".join(skills[:20]))
+
+    if sections["experience"]:
+        st.subheader("Experience")
+        experience = summarize_text(sections["experience"], 2200)
+        for paragraph in re.split(r"(?<=\.)\s+(?=[A-Z][A-Za-z ]+\s\|)|(?=Senior Software Engineer\s?\|)|(?=Software Engineer\s?\|)", experience):
+            paragraph = paragraph.strip(" •")
+            if paragraph:
+                st.markdown(f"- {paragraph}")
+
+    if not (sections["summary"] or sections["skills"] or sections["experience"]) and resume_text:
+        st.subheader("Resume")
+        st.text(summarize_text(resume_text, 3000))
     st.stop()
 
 st.title("Profile AI Agent")
