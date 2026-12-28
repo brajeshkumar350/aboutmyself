@@ -24,6 +24,7 @@ class Settings:
     smtp_password: str | None
     smtp_from: str | None
     smtp_use_tls: bool
+    profile_link_secret: str
 
 
 def required(name: str) -> str:
@@ -53,4 +54,5 @@ def get_settings() -> Settings:
         smtp_password=optional("SMTP_PASSWORD"),
         smtp_from=optional("SMTP_FROM"),
         smtp_use_tls=os.getenv("SMTP_USE_TLS", "true").lower() in {"1", "true", "yes"},
+        profile_link_secret=os.getenv("PROFILE_LINK_SECRET", "").strip(),
     )
