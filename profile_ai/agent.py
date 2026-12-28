@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import uuid
 from typing import TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -84,5 +83,5 @@ class ProfileAgent:
 
 
 def create_profile_id(name: str, email: str) -> str:
-    seed = f"{name.strip().lower()}|{email.strip().lower()}|{uuid.uuid4()}"
-    return hashlib.sha256(seed.encode()).hexdigest()[:20]
+    del name
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()[:20]
